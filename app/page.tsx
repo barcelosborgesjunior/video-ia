@@ -8,7 +8,26 @@ export default function Home(){
  const previews=useMemo(()=>photos.map(file=>({name:file.name,url:URL.createObjectURL(file)})),[photos]);
  function addFiles(list:FileList|null){if(!list)return;setError("");setResult(null);setPhotos(cur=>[...cur,...Array.from(list).filter(f=>["image/jpeg","image/png","image/webp"].includes(f.type))].slice(0,30));}
  function removePhoto(i:number){setPhotos(cur=>cur.filter((_,n)=>n!==i));}
- async function createVideo(){setError("");setResult(null);if(!company.trim())return setError("Informe o nome da empresa.");if(photos.length<5||photos.length>30)return setError("Selecione entre 5 e 30 fotos.");setBusy(true);setStatus("Analisando o segmento e preparando o roteiro...");try{const form=new FormData();form.append("company",company.trim());form.append("whatsapp",whatsapp.trim());form.append("segment",segment);form.append("offer",offer.trim());photos.forEach(f=>form.append("photos",f));setStatus("Montando cenas, textos e trilha sonora...");const res=await fetch("/api/generate",{method:"POST",body:form});const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível gerar o vídeo.");setResult(data);setStatus("Vídeo promocional concluído!");}catch(e){setError(e instanceof Error?e.message:"Erro inesperado.");setStatus("");}finally{setBusy(false);}}
+ async function createVideo(){setError("");setResult(null);if(!company.trim())return setError("Informe o nome da empresa.");if(photos.length<5||photos.length>30)return setError("Selecione entre 5 e 30 fotos.");setBusy(true);setStatus("Analisando o segmento e preparando o roteiro...");try{const form=new FormData();form.append("company",company.trim());form.append("whatsapp",whatsapp.trim());form.append("segment",segment);form.append("offer",offer.trim());photos.forEach(f=>form.append("photos",f));setStatus("Montando cenas, textos e trilha sonora...");const res=await fetch("/api/generate",{method:"POST",body:form});const raw = await res.text();
+let data: any = {};
+
+try {
+  data = raw ? JSON.parse(raw) : {};
+} catch {
+  data = {};
+}
+
+if (!res.ok) {
+  throw new Error(
+    data.error || `O servidor respondeu com erro ${res.status}.`
+  );
+}
+
+if (!data.videoUrl) {
+  throw new Error(
+    data.error || "O servidor não retornou o vídeo. Confira os Logs do Render."
+  );
+} if(!res.ok)throw new Error(data.error||"Não foi possível gerar o vídeo.");setResult(data);setStatus("Vídeo promocional concluído!");}catch(e){setError(e instanceof Error?e.message:"Erro inesperado.");setStatus("");}finally{setBusy(false);}}
  async function shareVideo(){if(!result)return;const url=new URL(result.videoUrl,window.location.origin).toString();if(navigator.share){try{await navigator.share({title:`Vídeo ${company}`,url});}catch{}}else{await navigator.clipboard.writeText(url);alert("Link copiado!");}}
  return <main className="min-h-screen px-4 py-8 md:px-8"><div className="mx-auto max-w-5xl"><header className="mb-10 flex items-center justify-between"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-violet-600 text-white"><Clapperboard size={23}/></div><div><div className="text-lg font-black tracking-tight">VÍDEO IA</div><div className="text-xs text-slate-500">Sua empresa em movimento</div></div></div><span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">ESTILO AUTOMÁTICO POR SEGMENTO</span></header>
  <section className="grid gap-8 md:grid-cols-[1fr_0.9fr]"><div className="rounded-3xl bg-[#17152c] p-7 text-white shadow-xl md:p-10"><div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-violet-200"><Sparkles size={14}/> CRIAÇÃO AUTOMÁTICA</div><h1 className="max-w-lg text-4xl font-black leading-tight md:text-5xl">Suas fotos.<br/><span className="text-violet-300">Seu negócio.</span><br/>Em um vídeo.</h1><p className="mt-5 max-w-md text-sm leading-6 text-slate-300">A plataforma aplica um estilo visual, frases comerciais e trilha sonora conforme o segmento da sua empresa.</p><div className="mt-8 grid grid-cols-3 gap-3 text-center text-xs"><div className="rounded-2xl bg-white/10 p-3"><ImagePlus className="mx-auto mb-2" size={20}/>Envie fotos</div><div className="rounded-2xl bg-white/10 p-3"><WandSparkles className="mx-auto mb-2" size={20}/>Estilo por ramo</div><div className="rounded-2xl bg-white/10 p-3"><Download className="mx-auto mb-2" size={20}/>Baixe pronto</div></div><div className="mt-7 rounded-2xl border border-white/10 bg-white/5 p-4"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Music2 size={16}/> Trilha original incluída</div><div className="flex items-center gap-2 text-sm text-slate-300"><Type size={16}/> Textos comerciais e chamada para ação</div></div></div>
