@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     const outputDir=path.join(os.tmpdir(),"video-ia-generated"); await mkdir(outputDir,{recursive:true});
     const fileName=`${randomUUID()}.mp4`; const outputPath=path.join(outputDir,fileName);
     const escapedSubtitle=subtitlePath.replace(/\\/g,"/").replace(/:/g,"\\:").replace(/'/g,"\\'");
-    const vf=`scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,zoompan=z='min(zoom+0.0007,1.055)':d=1:s=1080x1920:fps=30,subtitles='${escapedSubtitle}':force_style='FontName=DejaVu Sans,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H90000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=150',format=yuv420p`;
+    const vf=`scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,zoompan=z='min(zoom+0.0007,1.055)':d=81:s=1080x1920:fps=30,subtitles='${escapedSubtitle}':force_style='FontName=DejaVu Sans,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H90000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=150',format=yuv420p`;
     const audioPath=path.join(process.cwd(),"public","audio","trilha-original.mp3");
     await run(process.env.FFMPEG_PATH||"ffmpeg",["-y","-f","concat","-safe","0","-i",concatPath,"-stream_loop","-1","-i",audioPath,"-vf",vf,"-t",String(duration),"-r","30","-c:v","libx264","-preset","veryfast","-crf","23","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-af","volume=0.22,afade=t=in:st=0:d=1.5,afade=t=out:st="+Math.max(0,duration-2)+":d=2","-shortest","-movflags","+faststart",outputPath]);
     return NextResponse.json({videoUrl:`/api/video/${fileName}`,duration:Math.round(duration),photoCount:photos.length,company,segment:template.style,hasMusic:true,hasCaptions:true});
